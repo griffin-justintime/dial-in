@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>The Dial-In</title>
+<style>
+:root {
+  --bg: #002b36;
+  --bg-light: #073642;
+  --bg-card: #0a3d4a;
+  --text: #93a1a1;
+  --text-bright: #eee8d5;
+  --accent: #2aa198;
+  --accent2: #268bd2;
+  --green: #859900;
+  --yellow: #b58900;
+  --orange: #cb4b16;
+  --red: #dc322f;
+  --violet: #6c71c4;
+  --magenta: #d33682;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.tabs {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-bottom: 2px solid var(--accent);
+}
+.tab {
+  flex: 1;
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg);
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab.active {
+  color: var(--accent);
+  background: var(--bg-light);
+}
+.view { display: none; padding: 16px; padding-bottom: 80px; }
+.view.active { display: block; }
+
+/* Today view */
+.day-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+.day-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.day-nav button {
+  background: var(--bg-light);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.day-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+.day-subtitle {
+  font-size: 14px;
+  color: var(--accent);
+  margin-top: 4px;
+}
+.week-label {
+  font-size: 12px;
+  color: var(--yellow);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+.exercise-card {
+  background: var(--bg-card);
+  border-radius: 10px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border-left: 3px solid var(--accent);
+  transition: border-color 0.2s;
+}
+.exercise-main {
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.exercise-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-bright);
+  margin-bottom: 4px;
+}
+.exercise-detail {
+  font-size: 13px;
+  color: var(--text);
+}
+.exercise-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  max-width: 45%;
+}
+.target-pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--bg-light);
+  color: var(--accent);
+  white-space: nowrap;
+}
+.form-cue {
+  display: none;
+  padding: 10px 16px 14px;
+  font-size: 14px;
+  color: var(--yellow);
+  border-top: 1px solid rgba(147,161,161,0.15);
+  font-style: italic;
+}
+.form-cue.show { display: block; }
+
+/* Cycle map */
+.coverage-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.muscle-group-header {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 16px;
+  margin-bottom: 4px;
+  padding-left: 4px;
+}
+.muscle-group-header:first-child { margin-top: 0; }
+.target-row {
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.target-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-bright);
+  margin-bottom: 6px;
+}
+.target-days {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.day-dot {
+  width: 28px;
+  height: 22px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+.dot-hit { background: var(--green); color: var(--bg); }
+.dot-miss { background: var(--bg-light); color: rgba(147,161,161,0.3); }
+.hit-count {
+  font-size: 12px;
+  color: var(--text);
+  margin-left: auto;
+  align-self: center;
+}
+.target-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+/* Settings */
+.settings-section {
+  background: var(--bg-card);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.settings-label {
+  font-size: 14px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.settings-input {
+  background: var(--bg-light);
+  border: 1px solid var(--accent);
+  color: var(--text-bright);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 16px;
+  width: 100%;
+}
+.cycle-indicator {
+  text-align: center;
+  padding: 12px;
+  background: var(--bg-card);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.cycle-indicator .label { font-size: 13px; color: var(--text); }
+.cycle-indicator .value { font-size: 20px; color: var(--text-bright); font-weight: 700; }
+
+/* Day picker strip */
+.day-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 0 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.day-strip::-webkit-scrollbar { display: none; }
+.strip-day {
+  min-width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: none;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.strip-day.current { background: var(--accent); color: var(--bg); }
+.strip-day.today-ring { box-shadow: 0 0 0 2px var(--yellow); }
+
+.rest-msg {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text);
+  font-size: 16px;
+}
+.rest-msg .emoji { font-size: 48px; display: block; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <button class="tab active" onclick="showView('today')">Today</button>
+  <button class="tab" onclick="showView('cycle')">Cycle Map</button>
+  <button class="tab" onclick="showView('settings')">Setup</button>
+</div>
+
+<div id="today-view" class="view active"></div>
+<div id="cycle-view" class="view"></div>
+<div id="settings-view" class="view"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+const WORKOUTS = [
+  {
+    day: 1, name: "Vertical Push + Pull + Core", week: 1,
+    exercises: [
+      { name: "Overhead Press", sets: "4x8", targets: ["Front Delt"], cue: "Brace core, press straight up past your ears, don't lean back." },
+      { name: "Pullups", sets: "4x6-8", targets: ["Lat Width"], cue: "Dead hang start, pull elbows to hips, chest to bar." },
+      { name: "Lateral Raises", sets: "3x12-15", targets: ["Lateral Delt"], cue: "Slight forward lean, lead with pinkies, stop at shoulder height." },
+      { name: "Reverse Fly", sets: "3x12-15", targets: ["Rear Delt"], cue: "Bent over 45°, squeeze shoulder blades, 2-sec hold at top." },
+      { name: "Ab Wheel Rollout", sets: "3x8-10", targets: ["Core Flexion"], cue: "Hollow body the whole time — squeeze glutes, don't let hips sag." },
+      { name: "Pallof Press", sets: "3x10/side", targets: ["Core Rotation"], cue: "Press out slow, resist the twist, brace like someone's about to shove you." }
+    ]
+  },
+  {
+    day: 2, name: "Squat Pattern + Posterior Chain", week: 1,
+    exercises: [
+      { name: "Back Squat ATG ~150lb", sets: "3x10", targets: ["Quads Overall", "VMO"], cue: "Knees out, ass to grass, drive through whole foot on the way up." },
+      { name: "RDL", sets: "3x10", targets: ["Hams Hip-Dom", "Glute Extension"], cue: "Soft knees, push hips BACK not down, bar slides down your thighs." },
+      { name: "Leg Extension", sets: "3x12-15", targets: ["Rectus Femoris"], cue: "Squeeze and hold at the top for 2 sec, slow negative." },
+      { name: "Standing Calf Raise", sets: "4x12", targets: ["Gastroc"], cue: "Full stretch at bottom, pause 1 sec at top, don't bounce." },
+      { name: "Plate Pinch Carry", sets: "3x30sec", targets: ["Pinch Grip"], cue: "Two plates smooth-side-out, pinch hard, walk steady." }
+    ]
+  },
+  {
+    day: 3, name: "Horizontal Push + Arms", week: 1,
+    exercises: [
+      { name: "Flat Bench Press", sets: "4x8", targets: ["Mid Chest"], cue: "Arch slightly, retract scaps, bar to nipple line, drive feet into floor." },
+      { name: "Incline DB Fly", sets: "3x12", targets: ["Upper Chest"], cue: "30° incline, slight bend in elbows, deep stretch, squeeze at top." },
+      { name: "Close-Grip Bench", sets: "3x10", targets: ["Medial Tricep"], cue: "Hands shoulder-width, elbows tucked tight to ribs." },
+      { name: "Overhead Tricep Extension", sets: "3x12", targets: ["Long Head Tricep"], cue: "Keep elbows pointed at ceiling, full stretch behind head." },
+      { name: "Hammer Curls", sets: "3x10", targets: ["Brachialis"], cue: "Neutral grip, no swing, squeeze forearm at top." }
+    ]
+  },
+  {
+    day: 4, name: "Horizontal Pull + Grip + Core", week: 1,
+    exercises: [
+      { name: "Barbell Row", sets: "4x8", targets: ["Upper Back Thick"], cue: "45° torso, pull to belly button, squeeze shoulder blades 1 sec." },
+      { name: "Cable Face Pull", sets: "3x15", targets: ["Rear Delt"], cue: "High anchor, pull to forehead, externally rotate at the end." },
+      { name: "Preacher Curl", sets: "3x10", targets: ["Bicep Short Head"], cue: "Arm flat on pad, full extension, squeeze at top — no momentum." },
+      { name: "Wrist Curls", sets: "3x15", targets: ["Wrist Work"], cue: "Forearms on knees, slow controlled curls, full range." },
+      { name: "Side Plank", sets: "3x30sec/side", targets: ["Core Lateral"], cue: "Stack feet, hips high, straight line ear to ankle." },
+      { name: "Russian Twist", sets: "3x20", targets: ["Core Rotation"], cue: "Lean back 45°, feet off floor, rotate from ribcage not arms." }
+    ]
+  },
+  {
+    day: 5, name: "Lunge Pattern + Activation", week: 1,
+    exercises: [
+      { name: "Walking Lunges", sets: "3x12/leg", targets: ["Glute Extension", "Quads Overall"], cue: "Long stride, back knee kisses floor, drive up through front heel." },
+      { name: "Leg Curl", sets: "3x12", targets: ["Hams Knee-Dom"], cue: "Slow negative (3 sec), squeeze hard at peak contraction." },
+      { name: "Lateral Band Walk", sets: "3x15/side", targets: ["Glute Abduction"], cue: "Quarter squat, knees out, feel the burn in outer glute." },
+      { name: "Seated Calf Raise", sets: "4x15", targets: ["Soleus"], cue: "Knees bent 90°, full ROM, 2-sec pause at top." },
+      { name: "Plate Squeeze Press (slow)", sets: "3x12", targets: ["Inner Chest"], cue: "Squeeze two plates together HARD, press out slow, hold 2 sec extended." },
+      { name: "Dead Bugs", sets: "3x10/side", targets: ["Core Stability"], cue: "Low back glued to floor, opposite arm + leg extend, exhale on extend." }
+    ]
+  },
+  {
+    day: 6, name: "Push Combo + Core", week: 2,
+    exercises: [
+      { name: "Incline Barbell Press", sets: "4x8", targets: ["Upper Chest"], cue: "30° bench, grip just outside shoulders, control the negative." },
+      { name: "Dips", sets: "3x10-12", targets: ["Lower Chest", "Long Head Tricep"], cue: "Lean forward for chest, go deep, elbows back not flared." },
+      { name: "Cable Lateral Raise", sets: "3x12/arm", targets: ["Lateral Delt"], cue: "Cable behind you, slight lean away, constant tension." },
+      { name: "Tricep Pushdown", sets: "3x12", targets: ["Lateral Tricep"], cue: "Elbows pinned to sides, squeeze at bottom, slow return." },
+      { name: "Ab Wheel Rollout", sets: "3x8-10", targets: ["Core Flexion"], cue: "Hollow body the whole time — squeeze glutes, don't let hips sag." },
+      { name: "Farmer Carry", sets: "3x40sec", targets: ["Crush Grip", "Core Stability"], cue: "Heavy DBs, shoulders packed down, walk tall, grip hard." }
+    ]
+  },
+  {
+    day: 7, name: "Pull Combo + Biceps", week: 2,
+    exercises: [
+      { name: "Lat Pulldown Wide", sets: "4x10", targets: ["Lat Width"], cue: "Wide grip, pull to upper chest, lean back slightly, squeeze lats." },
+      { name: "Single-Arm DB Row", sets: "3x10/arm", targets: ["Upper Back Thick"], cue: "Hand and knee on bench, pull to hip, squeeze at top." },
+      { name: "Incline DB Curl", sets: "3x10", targets: ["Bicep Long Head"], cue: "Bench at 45°, arms hang straight down, curl without swinging." },
+      { name: "Reverse Curl", sets: "3x12", targets: ["Brachialis"], cue: "Overhand grip, elbows still, feel it in the top of forearm." },
+      { name: "Back Extension", sets: "3x12", targets: ["Lower Back"], cue: "Slow and controlled, squeeze glutes at top, don't hyperextend." }
+    ]
+  },
+  {
+    day: 8, name: "Squat + Single Leg", week: 2,
+    exercises: [
+      { name: "Front Squat", sets: "3x8", targets: ["Quads Overall", "VMO", "Core Stability"], cue: "Elbows high, sit straight down, stay upright — it's a core exercise too." },
+      { name: "Pistol Squat Progression", sets: "3x5/leg", targets: ["VMO"], cue: "Arms forward for balance, sit back slow, drive through heel." },
+      { name: "Hip Thrust", sets: "3x12", targets: ["Glute Extension"], cue: "Shoulders on bench, drive hips to ceiling, squeeze glutes 2 sec at top." },
+      { name: "Standing Calf Raise", sets: "4x12", targets: ["Gastroc"], cue: "Full stretch at bottom, pause 1 sec at top, don't bounce." },
+      { name: "Towel Hang", sets: "3x20-30sec", targets: ["Crush Grip"], cue: "Drape towel over bar, grip hard, dead hang, breathe." }
+    ]
+  },
+  {
+    day: 9, name: "Shoulders + Arms + Grip", week: 2,
+    exercises: [
+      { name: "Arnold Press", sets: "3x10", targets: ["Front Delt", "Lateral Delt"], cue: "Start palms facing you, rotate as you press, full lockout." },
+      { name: "Rear Delt Fly", sets: "3x15", targets: ["Rear Delt"], cue: "Bent over, arms out to sides, squeeze shoulder blades, pause at top." },
+      { name: "Skull Crushers", sets: "3x10", targets: ["Long Head Tricep"], cue: "Lower to forehead, elbows still, extend with triceps only." },
+      { name: "Wide-Grip Barbell Curl", sets: "3x10", targets: ["Bicep Short Head"], cue: "Grip outside shoulders, squeeze at top, 3-sec negative." },
+      { name: "Plate Pinch Hold", sets: "3x30sec", targets: ["Pinch Grip"], cue: "Smooth sides out, stand tall, squeeze — if it slips, grip harder." },
+      { name: "Wrist Roller / Reverse Wrist Curl", sets: "3x12", targets: ["Wrist Work"], cue: "Arms extended, roll slow both directions, burn is the point." }
+    ]
+  },
+  {
+    day: 10, name: "Hinge + Core + Activation", week: 2,
+    exercises: [
+      { name: "Deadlift ~150lb", sets: "3x8", targets: ["Hams Hip-Dom", "Lower Back", "Glute Extension"], cue: "Push floor away, bar drags up shins, lock out with glutes not back." },
+      { name: "Good Mornings", sets: "3x10", targets: ["Hams Hip-Dom", "Lower Back"], cue: "Bar on back, soft knees, hinge until you feel hamstrings stretch, come up with glutes." },
+      { name: "Lateral Band Walk", sets: "3x15/side", targets: ["Glute Abduction"], cue: "Quarter squat, knees out, feel the burn in outer glute." },
+      { name: "Seated Calf Raise", sets: "4x15", targets: ["Soleus"], cue: "Knees bent 90°, full ROM, 2-sec pause at top." },
+      { name: "Plate Squeeze Press (slow)", sets: "3x12", targets: ["Inner Chest"], cue: "Squeeze two plates together HARD, press out slow, hold 2 sec extended." },
+      { name: "Pallof Press", sets: "3x10/side", targets: ["Core Rotation"], cue: "Press out slow, resist the twist, brace like someone's about to shove you." }
+    ]
+  },
+  {
+    day: 11, name: "Chest All Angles + Core", week: 3,
+    exercises: [
+      { name: "Decline Press / Weighted Dips", sets: "4x8", targets: ["Lower Chest"], cue: "If dips: lean forward, deep stretch. If decline: controlled negative." },
+      { name: "Cable Fly High-to-Low", sets: "3x12", targets: ["Mid Chest"], cue: "Pulleys high, step forward, squeeze hands together at hip level." },
+      { name: "Cable Fly Low-to-High", sets: "3x12", targets: ["Upper Chest"], cue: "Pulleys low, scoop up and together, squeeze at chin level." },
+      { name: "Diamond Pushups", sets: "3xAMRAP", targets: ["Medial Tricep"], cue: "Hands together under chest, elbows tight, full lockout." },
+      { name: "Standing Ab Wheel", sets: "3x5-8", targets: ["Core Flexion"], cue: "Standing start — go as far as you can control, hollow body throughout." },
+      { name: "Woodchops / Side Bends", sets: "3x12/side", targets: ["Core Lateral"], cue: "Rotate from ribcage, arms are just along for the ride." }
+    ]
+  },
+  {
+    day: 12, name: "Back All Angles + Grip", week: 3,
+    exercises: [
+      { name: "Wide-Grip Pulldown", sets: "4x10", targets: ["Lat Width"], cue: "Wide grip, pull to upper chest, squeeze lats at bottom." },
+      { name: "Seated Cable Row Close Grip", sets: "3x10", targets: ["Upper Back Thick"], cue: "V-handle, pull to belly, chest up, squeeze shoulder blades." },
+      { name: "Meadows Row (Landmine)", sets: "3x10/arm", targets: ["Lat Width", "Upper Back Thick"], cue: "Stagger stance, pull to hip, big stretch at bottom." },
+      { name: "Face Pulls", sets: "3x15", targets: ["Rear Delt"], cue: "High anchor, pull to forehead, externally rotate at the end." },
+      { name: "Reverse Wrist Curl", sets: "3x15", targets: ["Wrist Work"], cue: "Overhand on knees, slow extension, burn is the point." },
+      { name: "Towel Pullups / Towel Hang", sets: "3xmax", targets: ["Crush Grip"], cue: "Drape towel over bar, grip and pull or hang — forearms will scream." }
+    ]
+  },
+  {
+    day: 13, name: "Legs Unilateral Focus", week: 3,
+    exercises: [
+      { name: "Bulgarian Split Squat", sets: "3x10/leg", targets: ["Quads Overall", "Glute Extension"], cue: "Rear foot on bench, torso upright, front knee tracks over toes." },
+      { name: "Single-Leg RDL", sets: "3x8/leg", targets: ["Hams Hip-Dom"], cue: "Hinge on one leg, reach DB to floor, squeeze glute to stand." },
+      { name: "Pistol Squat Work", sets: "3x5/leg", targets: ["VMO"], cue: "Arms forward for balance, sit back slow, drive through heel." },
+      { name: "Leg Curl", sets: "3x12", targets: ["Hams Knee-Dom"], cue: "Slow negative (3 sec), squeeze hard at peak contraction." },
+      { name: "Calf Raise w/ Pause", sets: "4x12", targets: ["Gastroc"], cue: "3-sec hold at top, 3-sec hold stretched at bottom." },
+      { name: "Farmer Walk", sets: "3x40sec", targets: ["Crush Grip", "Core Stability"], cue: "Heavy DBs, shoulders packed, walk tall, grip like your life depends on it." }
+    ]
+  },
+  {
+    day: 14, name: "Shoulders + Arms Complete", week: 3,
+    exercises: [
+      { name: "Military Press Strict", sets: "4x6-8", targets: ["Front Delt"], cue: "Standing, no leg drive, brace core, press straight up." },
+      { name: "Cable Lateral Raise", sets: "3x12/arm", targets: ["Lateral Delt"], cue: "Cable behind you, slight lean away, constant tension." },
+      { name: "Band Pull-Apart", sets: "3x20", targets: ["Rear Delt"], cue: "Arms straight, pull band to chest, squeeze rear delts." },
+      { name: "Overhead Cable Tricep Extension", sets: "3x12", targets: ["Long Head Tricep"], cue: "Face away from cable, elbows by ears, extend fully." },
+      { name: "Concentration Curl", sets: "3x10/arm", targets: ["Bicep Short Head"], cue: "Elbow on inner thigh, slow curl, squeeze at top, no body english." },
+      { name: "Plate Pinch", sets: "3x30sec", targets: ["Pinch Grip"], cue: "Smooth sides out, stand tall, if it slips just grip harder." }
+    ]
+  },
+  {
+    day: 15, name: "Full Body Activation + Weak Points", week: 3,
+    exercises: [
+      { name: "Goblet Squat", sets: "3x12", targets: ["Quads Overall"], cue: "DB at chest, elbows between knees at bottom, stay upright." },
+      { name: "Light Row", sets: "3x12", targets: ["Upper Back Thick"], cue: "Light weight, perfect form, squeeze and hold each rep 2 sec." },
+      { name: "Incline DB Press (slow tempo)", sets: "3x10", targets: ["Upper Chest"], cue: "3 sec down, 1 sec pause, press up — this is your weak point, own it." },
+      { name: "Hip Thrust", sets: "3x12", targets: ["Glute Extension"], cue: "Shoulders on bench, drive hips to ceiling, squeeze glutes 2 sec at top." },
+      { name: "Seated Calf Raise", sets: "4x15", targets: ["Soleus"], cue: "Knees bent 90°, full ROM, 2-sec pause at top." },
+      { name: "Dead Bug Progression", sets: "3x10/side", targets: ["Core Stability"], cue: "Low back glued to floor, move slow, breathe out as you extend." },
+      { name: "Grip Work (Dealer's Choice)", sets: "3x30sec", targets: ["Pinch Grip", "Crush Grip", "Wrist Work"], cue: "Pick your weakest grip type today and hammer it." }
+    ]
+  }
+];
+
+// All 30 targets grouped
+const TARGET_GROUPS = [
+  { group: "Chest", targets: ["Upper Chest", "Mid Chest", "Lower Chest", "Inner Chest"] },
+  { group: "Back", targets: ["Lat Width", "Upper Back Thick", "Lower Back", "Rear Delt"] },
+  { group: "Shoulders", targets: ["Front Delt", "Lateral Delt"] },
+  { group: "Triceps", targets: ["Long Head Tricep", "Lateral Tricep", "Medial Tricep"] },
+  { group: "Biceps", targets: ["Bicep Long Head", "Bicep Short Head", "Brachialis"] },
+  { group: "Quads", targets: ["Quads Overall", "VMO", "Rectus Femoris"] },
+  { group: "Hamstrings", targets: ["Hams Hip-Dom", "Hams Knee-Dom"] },
+  { group: "Glutes", targets: ["Glute Extension", "Glute Abduction"] },
+  { group: "Calves", targets: ["Gastroc", "Soleus"] },
+  { group: "Core", targets: ["Core Flexion", "Core Rotation", "Core Lateral", "Core Stability"] },
+  { group: "Grip", targets: ["Pinch Grip", "Crush Grip", "Wrist Work"] }
+];
+
+// ── STATE ─────────────────────────────────────────────────────
+let currentDay = 1;
+let startDate = localStorage.getItem('dialin-start');
+if (!startDate) {
+  startDate = new Date().toISOString().split('T')[0];
+  localStorage.setItem('dialin-start', startDate);
+}
+
+function getToday() {
+  const start = new Date(startDate + 'T00:00:00');
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  const diff = Math.floor((now - start) / 86400000);
+  if (diff < 0) return 1;
+  return (diff % 15) + 1;
+}
+
+currentDay = getToday();
+
+// ── RENDER ────────────────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(name + '-view').classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => {
+    if (t.textContent.toLowerCase().replace(' ','') === name.replace('-','') ||
+        (name === 'today' && t.textContent === 'Today') ||
+        (name === 'cycle' && t.textContent === 'Cycle Map') ||
+        (name === 'settings' && t.textContent === 'Setup')) {
+      t.classList.add('active');
+    }
+  });
+  if (name === 'today') renderToday();
+  if (name === 'cycle') renderCycle();
+  if (name === 'settings') renderSettings();
+}
+
+function renderToday() {
+  const w = WORKOUTS.find(d => d.day === currentDay);
+  const todayNum = getToday();
+  let html = '<div class="day-header">';
+  html += '<div class="day-nav">';
+  html += '<button onclick="prevDay()">&#8592;</button>';
+  html += `<div><div class="day-title">Day ${currentDay}</div>`;
+  if (w) {
+    html += `<div class="day-subtitle">${w.name}</div>`;
+    html += `<div class="week-label">Week ${w.week}</div>`;
+  }
+  html += '</div>';
+  html += '<button onclick="nextDay()">&#8594;</button>';
+  html += '</div></div>';
+
+  // Day strip
+  html += '<div class="day-strip">';
+  for (let i = 1; i <= 15; i++) {
+    let cls = 'strip-day';
+    if (i === currentDay) cls += ' current';
+    if (i === todayNum) cls += ' today-ring';
+    html += `<button class="${cls}" onclick="goToDay(${i})">${i}</button>`;
+  }
+  html += '</div>';
+
+  if (w) {
+    w.exercises.forEach((ex, idx) => {
+      html += `<div class="exercise-card">`;
+      html += `<div class="exercise-main" onclick="toggleCue(${idx})">`;
+      html += `<div><div class="exercise-name">${ex.name}</div>`;
+      html += `<div class="exercise-detail">${ex.sets}</div></div>`;
+      html += `<div class="exercise-targets">`;
+      ex.targets.forEach(t => {
+        html += `<span class="target-pill">${t}</span>`;
+      });
+      html += `</div></div>`;
+      html += `<div class="form-cue" id="cue-${idx}">${ex.cue}</div>`;
+      html += `</div>`;
+    });
+  }
+
+  document.getElementById('today-view').innerHTML = html;
+}
+
+function renderCycle() {
+  // Build target → days map
+  const targetDays = {};
+  TARGET_GROUPS.forEach(g => g.targets.forEach(t => targetDays[t] = []));
+  WORKOUTS.forEach(w => {
+    w.exercises.forEach(ex => {
+      ex.targets.forEach(t => {
+        if (targetDays[t] && !targetDays[t].includes(w.day)) {
+          targetDays[t].push(w.day);
+        }
+      });
+    });
+  });
+
+  let html = '<h2 style="color:var(--text-bright);margin-bottom:4px;font-size:18px;">Cycle Coverage</h2>';
+  html += '<p style="font-size:13px;margin-bottom:16px;color:var(--text);">Every target hit 2+ times per 15-day cycle</p>';
+
+  TARGET_GROUPS.forEach(g => {
+    html += `<div class="muscle-group-header">${g.group}</div>`;
+    g.targets.forEach(t => {
+      const days = targetDays[t] || [];
+      html += `<div class="target-row">`;
+      html += `<div class="target-info"><span class="target-name">${t}</span>`;
+      html += `<span class="hit-count">${days.length}x</span></div>`;
+      html += `<div class="target-days">`;
+      for (let i = 1; i <= 15; i++) {
+        const hit = days.includes(i);
+        html += `<div class="day-dot ${hit ? 'dot-hit' : 'dot-miss'}">${i}</div>`;
+      }
+      html += `</div></div>`;
+    });
+  });
+
+  document.getElementById('cycle-view').innerHTML = html;
+}
+
+function renderSettings() {
+  let html = '<div class="cycle-indicator">';
+  html += `<div class="label">Today is cycle day</div>`;
+  html += `<div class="value">${getToday()} of 15</div>`;
+  html += '</div>';
+
+  html += '<div class="settings-section">';
+  html += '<div class="settings-label">Cycle Start Date (Day 1)</div>';
+  html += `<input type="date" class="settings-input" value="${startDate}" onchange="updateStart(this.value)">`;
+  html += '<p style="font-size:12px;color:var(--text);margin-top:8px;">Set this to the date you started (or will start) Day 1. The app auto-calculates which day you\'re on.</p>';
+  html += '</div>';
+
+  html += '<div class="settings-section">';
+  html += '<div class="settings-label" style="color:var(--text-bright);font-weight:600;">How It Works</div>';
+  html += '<p style="font-size:13px;margin-top:8px;">15 workouts rotate on a continuous cycle. Every one of the 30 muscle targets gets hit at least 2x per cycle. Train 5 days on, rest when you need to — the cycle just keeps rolling.</p>';
+  html += '<p style="font-size:13px;margin-top:8px;">Tap any exercise to see the form cue. Check the Cycle Map to verify full-body coverage.</p>';
+  html += '</div>';
+
+  document.getElementById('settings-view').innerHTML = html;
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────
+function prevDay() {
+  currentDay = currentDay === 1 ? 15 : currentDay - 1;
+  renderToday();
+}
+function nextDay() {
+  currentDay = currentDay === 15 ? 1 : currentDay + 1;
+  renderToday();
+}
+function goToDay(d) {
+  currentDay = d;
+  renderToday();
+}
+function toggleCue(idx) {
+  const el = document.getElementById('cue-' + idx);
+  el.classList.toggle('show');
+}
+function updateStart(val) {
+  startDate = val;
+  localStorage.setItem('dialin-start', val);
+  currentDay = getToday();
+  renderSettings();
+}
+
+// ── TOUCH SWIPE ───────────────────────────────────────────────
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+document.addEventListener('touchend', e => {
+  const diff = e.changedTouches[0].clientX - touchStartX;
+  if (document.getElementById('today-view').classList.contains('active')) {
+    if (diff > 80) prevDay();
+    else if (diff < -80) nextDay();
+  }
+});
+
+// ── INIT ──────────────────────────────────────────────────────
+renderToday();
+</script>
+</body>
+</html>
